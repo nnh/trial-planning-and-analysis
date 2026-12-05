@@ -1,10 +1,11 @@
 # trial-planning-and-analysis Action Items
 
 作成日：2026-09-13
-改訂日：2026-10-22
+改訂日：2026-12-06
 
 ## 直近
 
+- [ ] 本文に残る指示ファイルの旧名 `CLAUDE.md` を `AGENTS.md` に直す。2026-11-28 に指示ファイルを改名したが、移行の道具が直すのはリンクだけで、地の文は残った。急ぐのは試験側に指示ファイルを作らせる2つで、`starting-a-new-trial.md` のルートへ置くものの一覧と、`check-environment.py` の案内（「試験側の CLAUDE.md に書く」）に従うと、新しい試験のリポジトリが `CLAUDE.md` で始まる。ほかは `starting-a-new-trial.md` の環境の検査の説明、`setting-up-a-machine.md`（2か所）、`pipeline/analysis-pipeline-plan.md` の構成図、`build-pi-package.py`・`build-spec-html.py` のコメント、この台帳の「匿名化した試験ラベル」の行
 - [ ] `review/README.md` に固定の工程を入れる。入口の3点セットの説明が立案の3つだけを挙げていて、固定の工程が揃ったことを反映していない。固定は手順と機械検査が `review/sap-review/`、蓄積が `findings/` と2つのディレクトリにまたがる点も書く
 - [ ] 決定の台帳の一覧を本文から作る仕組みを入れる。`check-decisions.py` は一覧と本文の一致を見るのに、一覧を作る側が無い。検査のコメントは「一覧は区分ブロックから作るもので、手で維持しない」と書いているのに、作る手段が無いため手作業が残る。試験側で `scripts/build-decision-index.py` を書いたので `pipeline/scripts/python/` へ持ち込む
 - [ ] `check-decisions.py` の枠の節（`FRAME`）に「関連」を足す。台帳の末尾に他の文書と同じ `## 関連` を置くと、それがエントリとして拾われて区分が揃っていないと報告される。試験側では関連の節を置かずに回避したが、他の文書と書き方が揃わない
