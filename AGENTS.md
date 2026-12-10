@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 作成日：2026-09-14
-改訂日：2026-11-09
+改訂日：2026-12-10
 
 ## リポジトリの性格
 
@@ -43,6 +43,8 @@ python3 review/ecrf-review/audit_ecrf_json_test.py        # audit_ecrf_json.py �
 python3 review/planning-review/audit_sap_structure.py <文書>
 python3 review/planning-review/audit_declarations.py --metadata <dir> --acceptance <dir> [--sap <文書>]
 python3 review/ecrf-review/audit_ecrf_json.py <構造定義JSON>
+python3 review/ecrf-review/build_ecrf_review_test.py      # build_ecrf_review.py の回帰確認
+python3 review/ecrf-review/build_ecrf_review.py <構造定義JSON> --out <xlsx> [--requirements <CSV>] [--handoff <CSV>] [--previous <JSON>] [--define <XML>]
 python3 review/sap-review/audit_fixed_data.py inventory|audit|diff <dir>
 TRIAL_REVIEW_DIR=$PWD/review python3 skills/trial-planning-review/scripts/run-planning-review.py --sap <文書> --prt <文書> --ecrf <JSON>
 ```

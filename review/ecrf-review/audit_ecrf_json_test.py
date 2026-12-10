@@ -9,13 +9,16 @@
 # 対象は、誤検出と見落としの実例から直した規則に限る。
 #   R04  IE の IETEST に40文字を当てて、選択・除外基準が誤って error になった
 #   R13  同じシート内の参照フィールドが、複製元の欄を指したままだった
+#   R14〜R17  EDC 構築時の指摘から足した規則。拾うものと、拾ってはいけない近いもの
 
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from audit_ecrf_json import (build_index, rule_reference_same_sheet,  # noqa: E402
-                             rule_test_length)
+from audit_ecrf_json import (build_index, rule_date_presence,  # noqa: E402
+                             rule_empty_label, rule_reference_same_sheet,
+                             rule_test_length, rule_testcd_test_pairing,
+                             rule_yes_no_target)
 
 
 def field(name, seq, kind, label, default=None, ref=None):
@@ -33,8 +36,8 @@ def sheet(alias, items, configs):
                                     for p, rec, t in configs]}
 
 
-def run(rule, *sheets):
-    spec = {"sheets": list(sheets), "options": []}
+def run(rule, *sheets, options=()):
+    spec = {"sheets": list(sheets), "options": list(options)}
     built, options = build_index(spec)
     return list(rule(spec, built, options))
 
@@ -103,12 +106,81 @@ def test_reference_same_sheet():
     assert run(rule_reference_same_sheet, common) == [], "共通の評価日を拾った"
 
 
+def test_date_presence():
+    sh = sheet("s", [
+        dict(field("field1", 1, "Article", "開始日"), field_type="date",
+             validators={"date": {}, "presence": {}}),
+        dict(field("field2", 2, "Article", "終了日"), field_type="date",
+             validators={"date": {}}),
+        # 固定値の日付は入力しないので対象外
+        dict(field("field3", 3, "Assigned", "基準日"), field_type="date"),
+    ], [])
+    got = [f.field for f in run(rule_date_presence, sh)]
+    assert got == ["field2"], "必須の無い入力日付だけ: %s" % got
+
+
+def test_empty_label():
+    sh = sheet("s", [
+        field("field1", 1, "Article", ""),       # 継続中のチェック欄。ラベルが要る
+        field("field2", 2, "Article", ""),       # 未実施のチェック欄。--STAT の付属
+        field("field3", 3, "Heading", ""),       # 見出しは入力でない
+    ], [("CM", "000", {"field1": "ENRF", "field2": "STAT"})])
+    got = [f.field for f in run(rule_empty_label, sh)]
+    assert got == ["field1"], "--STAT と見出しを外す: %s" % got
+
+
+def test_testcd_test_pairing():
+    def ecg(alias, qtcf_cd, qtcf_test, qt_cd, qt_test):
+        return sheet(alias, [
+            field("field1", 1, "Assigned", "", qtcf_cd),
+            field("field2", 2, "Assigned", "", qtcf_test),
+            field("field3", 3, "Assigned", "", qt_cd),
+            field("field4", 4, "Assigned", "", qt_test),
+        ], [("EG", "001", {"field1": "TESTCD", "field2": "TEST"}),
+            ("EG", "002", {"field3": "TESTCD", "field4": "TEST"})])
+
+    # 試験J の1回目：2つの TESTCD が同じ TEST を持っていた
+    bad = ecg("lab1", "QTCFSB", "QTc Correction Method Unspecified",
+              "QTCUNS", "QTc Correction Method Unspecified")
+    got = run(rule_testcd_test_pairing, bad)
+    assert len(got) == 1 and got[0].field == "EG.TEST",         "1つの TEST に2つの TESTCD: %s" % [(f.field, f.detail) for f in got]
+
+    # 直した後。シートをまたいで同じ組を使うのは正しい
+    good1 = ecg("lab1", "QTCFAG", "QTcF Interval, Aggregate", "QTAG", "QT Interval, Aggregate")
+    good2 = ecg("lab2", "QTCFAG", "QTcF Interval, Aggregate", "QTAG", "QT Interval, Aggregate")
+    assert run(rule_testcd_test_pairing, good1, good2) == [], "正しい組を拾った"
+
+    # 片方のシートだけ TEST を直し忘れた
+    stale = ecg("lab2", "QTCFAG", "QTcF Interval", "QTAG", "QT Interval, Aggregate")
+    got = run(rule_testcd_test_pairing, good1, stale)
+    assert [f.field for f in got] == ["EG.TESTCD"],         "1つの TESTCD に2つの TEST: %s" % [(f.field, f.detail) for f in got]
+
+
+def test_yes_no_target():
+    yn = {"name": "No Yes Response 3",
+          "values": [{"code": "Y", "name": "あり"}, {"code": "N", "name": "なし"}]}
+    amount = {"name": "SUDOSTXT 2",
+              "values": [{"code": "CURRENT", "name": "現在"}, {"code": "NEVER", "name": "なし"}]}
+    sh = sheet("bg", [
+        dict(field("field1", 1, "Article", "飲酒歴"), option_name="No Yes Response 3"),
+        dict(field("field2", 2, "Article", "喫煙歴"), option_name="No Yes Response 3"),
+        dict(field("field3", 3, "Article", "飲酒量"), option_name="SUDOSTXT 2"),
+    ], [("SU", "000", {"field1": "DOSTXT"}), ("SU", "001", {"field2": "OCCUR"}),
+        ("SU", "002", {"field3": "DOSTXT"})])
+    got = [f.field for f in run(rule_yes_no_target, sh, options=[yn, amount])]
+    assert got == ["field1"], "Y/N を DOSTXT に入れたものだけ: %s" % got
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     test_length()
     test_reference_same_sheet()
-    print("audit_ecrf_json: R04・R13 の回帰確認に合格")
+    test_date_presence()
+    test_empty_label()
+    test_testcd_test_pairing()
+    test_yes_no_target()
+    print("audit_ecrf_json: R04・R13・R14〜R17 の回帰確認に合格")
 
 
 if __name__ == "__main__":

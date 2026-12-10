@@ -1,7 +1,7 @@
 # レビュー
 
 作成日：2026-08-22
-改訂日：2026-09-06
+改訂日：2026-12-10
 
 試験の入口と出口で行うレビューの一式。
 
@@ -15,7 +15,7 @@
 
 入口の各サブディレクトリが手順（チェックリスト）・機械検査（Python スクリプト）・蓄積（findings-log.md）の3点セットを持つ。3点セットが揃うと、判断の要る項目だけが人に残り、規則で判定できるものは自動で拾われ、拾えたものが次の試験へ引き継がれる。
 
-まとめて実行するスキルは [../skills/trial-planning-review/](../skills/trial-planning-review/SKILL.md) にある。
+まとめて実行するスキルは [../skills/trial-planning-review/](../skills/trial-planning-review/SKILL.md) にある。何をどの手段でどこまで見ているかの見取り図は [review-map.md](review-map.md)。
 
 ## 資料が同じ時点であることを確かめる
 

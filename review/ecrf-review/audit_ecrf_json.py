@@ -469,6 +469,130 @@ def rule_unusable_option_values(spec, sheets, options):
                                     + (" ..." if len(dead) > 8 else "")))
 
 
+def rule_date_presence(spec, sheets, options):
+    """R14 入力する日付フィールドに必須（presence）が無い。
+
+    日付が空のまま保存できると、起算日・打ち切り日・期間の導出が止まる。表示条件の
+    付いた欄でも、表示されたときには必須にする。試験J では後治療の終了日が必須で
+    なかった。
+    """
+    for sh in sheets:
+        for f in sh["raw"].get("field_items", []):
+            if f.get("field_type") != "date" or f.get("type") != "FieldItem::Article":
+                continue
+            if "presence" in (f.get("validators") or {}):
+                continue
+            yield Finding(
+                "R14", "日付が必須でない", "warning",
+                sh["alias"], f["name"], f.get("label", ""),
+                "日付に必須入力（presence）が設定されていない。空のまま保存できる")
+
+
+def rule_empty_label(spec, sheets, options):
+    """R15 ラベルの無い入力フィールド。
+
+    画面で何を入れる欄か分からず、aCRF と define.xml にも名前が出ない。--STAT に
+    割り当てた「未実施」のチェック欄は、隣の項目の付属なのでラベルが無くてよく、
+    対象から外す（外さないと1試験で2,000件を超え、本物が埋もれる）。
+    """
+    for sh in sheets:
+        for f in sh["raw"].get("field_items", []):
+            if not is_input_field(f) or (f.get("label") or "").strip():
+                continue
+            maps = sh["mapping"].get(f["name"], [])
+            if maps and all(v == "STAT" for _, v, _ in maps):
+                continue
+            var = "/".join("%s.%s" % (p, v) for p, v, _ in maps) or "未マップ"
+            yield Finding(
+                "R15", "ラベル未設定", "info",
+                sh["alias"], f["name"], "",
+                "ラベルが空（%s）" % var)
+
+
+def record_values(sheets, var):
+    """(シート, ドメイン, レコードlabel) ごとに、変数 var の固定値を返す。"""
+    out = {}
+    for sh in sheets:
+        for fname, maps in sh["mapping"].items():
+            field = sh["fields"].get(fname)
+            if not field or not field.get("default_value"):
+                continue
+            for prefix, v, rec in maps:
+                if v == var:
+                    out[(sh["alias"], prefix, rec)] = field["default_value"]
+    return out
+
+
+def rule_testcd_test_pairing(spec, sheets, options):
+    """R16 試験の中で TESTCD と TEST の対応が1対1になっていない。
+
+    1つの TEST に2つの TESTCD が付くと、別の検査が同じ名前で SDTM に出る。試験J では
+    QTcF の欄と QT 間隔の欄が、ともに TEST「QTc Correction Method Unspecified」を
+    持ち、TESTCD だけが違っていた。QT 間隔が補正 QTc として出る。逆に1つの TESTCD
+    に2つの TEST が付くのは、コピーの後に片方だけ直した跡であることが多い。
+    """
+    cds = record_values(sheets, "TESTCD")
+    tests = record_values(sheets, "TEST")
+    by_cd = collections.defaultdict(lambda: collections.defaultdict(set))
+    by_test = collections.defaultdict(lambda: collections.defaultdict(set))
+    for key, cd in cds.items():
+        test = tests.get(key)
+        if not test:
+            continue
+        alias, prefix, _rec = key
+        by_cd[(prefix, cd)][test].add(alias)
+        by_test[(prefix, test)][cd].add(alias)
+    for (prefix, test), cdmap in sorted(by_test.items()):
+        if len(cdmap) > 1:
+            yield Finding(
+                "R16", "TESTCD と TEST の対応が1対1でない", "warning",
+                ", ".join(sorted(set().union(*cdmap.values()))), "%s.TEST" % prefix,
+                test, "TEST '%s' に複数の TESTCD: %s"
+                % (test, " / ".join(sorted(cdmap))))
+    for (prefix, cd), tmap in sorted(by_cd.items()):
+        if len(tmap) > 1:
+            yield Finding(
+                "R16", "TESTCD と TEST の対応が1対1でない", "warning",
+                ", ".join(sorted(set().union(*tmap.values()))), "%s.TESTCD" % prefix,
+                cd, "TESTCD '%s' に複数の TEST: %s"
+                % (cd, " / ".join(sorted(tmap))))
+
+
+# 有無（Y/N）の回答を入れてよい変数。これ以外へ割り当てると変数の意味がずれる。
+YN_VARIABLES = {"OCCUR", "PRESP", "ORRES", "STRESC", "CONTRT",
+                "SER", "SCAN", "SCONG", "SDISAB", "SDTH", "SHOSP", "SLIFE",
+                "SOD", "SMIE"}
+
+
+def rule_yes_no_target(spec, sheets, options):
+    """R17 有無（Y/N）だけを答える選択肢が、有無を表さない変数に割り当てられている。
+
+    試験J では飲酒歴の「あり／なし」が SU.DOSTXT（用量の記述）に入っていた。事前に
+    定めた物質の使用の有無は SU.OCCUR（SUPRESP=Y）で表す。選択肢の使える値が
+    Y・N（と U・NA）だけのものを有無の回答とみなす。
+    """
+    for sh in sheets:
+        for fname, maps in sh["mapping"].items():
+            field = sh["fields"].get(fname)
+            if not field:
+                continue
+            opt = options.get(field.get("option_name"))
+            if not opt:
+                continue
+            codes = {v.get("code") for v in opt.get("values", [])
+                     if v.get("is_usable", True)}
+            if not codes or not codes <= {"Y", "N", "U", "NA"}:
+                continue
+            for prefix, var, _rec in maps:
+                if var and var not in YN_VARIABLES:
+                    yield Finding(
+                        "R17", "有無の回答が有無を表さない変数にある", "warning",
+                        sh["alias"], fname, field.get("label", ""),
+                        "選択肢 '%s'（%s）が %s.%s に割り当てられている"
+                        % (field.get("option_name"), "/".join(sorted(codes)),
+                           prefix, var))
+
+
 RULES = [
     rule_sheet_group_unassigned,
     rule_reference_cross_sheet,
@@ -483,6 +607,10 @@ RULES = [
     rule_unmapped_input,
     rule_unusable_option_values,
     rule_reference_same_sheet,
+    rule_date_presence,
+    rule_empty_label,
+    rule_testcd_test_pairing,
+    rule_yes_no_target,
 ]
 
 

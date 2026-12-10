@@ -1,7 +1,7 @@
 # eCRF 設計レビュー
 
 作成日：2026-08-12
-改訂日：2026-11-09
+改訂日：2026-12-10
 
 EDC 固定前に、eCRF が PRT・SAP のとおり構築され、解析に必要なデータが取れる形になっているかを確認するための一式。試験に依存しない汎用資産として、ここを正本にする。
 
@@ -9,6 +9,9 @@ EDC 固定前に、eCRF が PRT・SAP のとおり構築され、解析に必要
 - [findings-log.md](findings-log.md) — 過去に見つかった欠陥の型。次の試験で同じ箇所を見るための蓄積
 - [audit_ecrf_json.py](audit_ecrf_json.py) — eCRF 構造定義 JSON の機械検査
 - [audit_ecrf_json_test.py](audit_ecrf_json_test.py) — 機械検査の回帰確認。誤検出と見落としの実例から直した規則を、最小の構造定義で確かめる
+- [build_ecrf_review.py](build_ecrf_review.py) — 機械検査・解析要求カバレッジ・申し送り・前回からの変更・define.xml との突合を1冊の xlsx にまとめる。EDC のテスト環境の確認に返す形
+- [build_ecrf_review_test.py](build_ecrf_review_test.py) — 上の回帰確認
+- [write_xlsx.py](write_xlsx.py) — 標準ライブラリだけで xlsx を書く最小の書き手
 
 ## 位置づけ
 
@@ -41,3 +44,5 @@ CRF の品質は、これまで次の重なりで担保してきた。
 - 確認により解消した論点と、その理由
 
 最後の「解消した論点」を残すことが重要。同じ検査を次に回すと同じ項目が再び挙がるため、理由を残しておかないと毎回同じ照会を繰り返す。試験G では初回に挙げた24件のうち11件がこれに当たった。
+
+EDC のテスト環境の確認に返すときは、`build_ecrf_review.py` の xlsx を渡す。その入力の要件 CSV と申し送り CSV は試験リポジトリに置き、回ごとに更新する（[checklist.md](checklist.md) 7章）。xlsx は CSV と構造定義から作り直せる生成物なのでコミットしない。
