@@ -1,6 +1,6 @@
 ---
 name: cdisc-define-xml
-description: SDTM と ADaM の define.xml を CDISC の定義に合わせて作る・整えるスキル。SDTM は受領 define.xml の編集、ADaM は変数マップからの新規生成という2つの型を持つ。受領 define.xml に Role が無い・CodeList が実データと食い違う・値水準メタデータが古い・CodeList に Decode が無いといった不備を検出して直す。CDISC CORE の指摘（CORE-001081 の Role 照合、CORE-000355 の必須変数、CORE-000334 の Expected 変数、CORE-000929 の DOMAIN コード照合など）の意味が分からないとき、define.xml を作り直すとき、Define-XML 2.0 で CORE が落ちるとき、CORE の指摘が多くて仕分けたいときに使う。CDISC Library と CT の写しを CSV に落とすスクリプト（IG の Role・Core・ラベル、ADaM IG の Core、CT のコードリスト）を同梱する。 ADaM の define.xml を変数マップ・Dataset-JSON・CodeList の CSV から生成するスクリプトも同梱する（試験の情報は引数、CodeList と試験固有のデータセットは CSV で渡す）。
+description: 「define.xml を作り直して」「CORE の指摘を直して」。SDTM の受領 define.xml の編集と、ADaM の define.xml の生成。Role・CodeList・値水準メタデータの不備、CORE-001081・000355・000334・000929 の指摘に使う。
 ---
 
 # define.xml の作成と整備

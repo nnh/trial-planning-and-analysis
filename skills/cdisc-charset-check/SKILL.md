@@ -1,6 +1,6 @@
 ---
 name: cdisc-charset-check
-description: SDTM・ADaM のデータセットに日本語などの非ASCII文字が残っていないかを調べ、残っていれば層ごとに正しい対処を選ぶスキル。データ共有プラットフォーム（Vivli等）への登録前、CDISC CORE にかける前、define.xml を作る前、「ASCIIだけにしたい」「文字化けが心配」と言われたときに使う。CP932とUnicodeの対応差による文字化けの検出も含む。
+description: 「ASCIIだけにしたい」「文字化けが心配」。SDTM・ADaM に残る日本語などの非ASCII文字を調べ、層ごとの対処を選ぶ。Vivli等への登録前、CDISC CORE や define.xml の前に使う。
 ---
 
 # SDTM・ADaM の文字集合の検査と ASCII 化

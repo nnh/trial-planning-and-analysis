@@ -1,6 +1,6 @@
 ---
 name: sdtm-trial-design
-description: SDTM の Trial Design ドメイン（TS・TA・TE・TI・TV）をプロトコルから作るスキル。データ共有プラットフォーム（Vivli等）への登録前、CDISC CORE の SKIPPED を減らしたいとき、「SDTM だけを見て試験の概要が分かるようにしたい」「試験の計画を機械可読にしたい」と言われたときに使う。TSPARMCD の必須リストと CT の値を CDISC の定義から引くスクリプトを同梱する。
+description: 「TS・TA・TE・TI・TV を作って」「試験の計画を機械可読に」。SDTM の Trial Design ドメインをプロトコルから作る。CORE の SKIPPED を減らしたいとき、Vivli等への登録前に使う。
 ---
 
 # Trial Design ドメインの作成

@@ -1,6 +1,6 @@
 ---
 name: sdtm-conformance-triage
-description: CDISC CORE が出した SDTM の適合性指摘を仕分けて、直すものと既知として残すものを決めるスキル。指摘の件数が多くて手が付かないとき、1つの指摘が何を意味するか分からないとき、EDC 由来のデータで同じ指摘が繰り返し出るときに使う。CORE の JSON から内訳を集約するスクリプトを同梱する。受領データの構造に疑問が出たら Annotated CRF を読む手順、EDC の既定値や項目の尋ね方が SDTM の変数の意味とずれるパターン、仕分けを CSV に持って集計で分ける設計を持つ。define.xml 側の不備は cdisc-define-xml が扱う。
+description: 「CORE の指摘を仕分けて」「指摘が多すぎる」。CDISC CORE が出した SDTM の適合性指摘を、直すものと既知として残すものに分ける。define.xml 側の不備は cdisc-define-xml。
 ---
 
 # SDTM 適合性指摘の仕分け
